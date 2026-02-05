@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ProFit Ultra Elite</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color: #0f172a; color: white; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+        .active-day { background: #38bdf8 !important; color: white !important; font-weight: bold; transform: scale(1.1); }
+        .timer-circle { border: 8px solid #1e293b; border-top-color: #38bdf8; border-radius: 50%; width: 220px; height: 220px; display: flex; align-items: center; justify-content: center; font-size: 4.5rem; font-weight: 900; margin: 20px auto; text-shadow: 0 0 20px rgba(56, 189, 248, 0.5); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .completed-card { border-left: 5px solid #22c55e !important; opacity: 0.8; }
+    </style>
+</head>
+<body class="pb-24">
+
+    <nav class="p-6 flex justify-between items-center glass sticky top-0 z-50">
+        <div>
+            <h1 class="text-2xl font-black italic tracking-tighter text-sky-400 uppercase">ProFit</h1>
+            <p id="welcomeUser" class="text-[10px] text-slate-400 uppercase font-bold tracking-widest">Sportista</p>
+        </div>
+        <div class="flex items-center space-x-2">
+            <select id="langSelect" onchange="changeLanguage(this.value)" class="bg-transparent text-[10px] border border-white/20 rounded-lg p-1 outline-none">
+                <option value="sr">🇷🇸 SR</option><option value="en">🇺🇸 EN</option><option value="de">🇩🇪 DE</option>
+                <option value="it">🇮🇹 IT</option><option value="fr">🇫🇷 FR</option><option value="es">🇪🇸 ES</option>
+                <option value="ru">🇷🇺 RU</option><option value="zh">🇨🇳 ZH</option>
+            </select>
+            <button onclick="toggleProfile()" class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center border border-white/10"><i class="fas fa-user text-sky-400 text-xs"></i></button>
+            <div id="premBadge" onclick="showPremiumPanel()" class="bg-amber-400 text-black text-[10px] font-bold px-2 py-1 rounded-full animate-pulse cursor-pointer">PREMIUM</div>
+        </div>
+    </nav>
+
+    <div class="px-6 py-4 grid grid-cols-3 gap-3 bg-slate-900/50 text-center text-[10px]">
+        <div class="glass p-2 rounded-xl"><p class="text-slate-500 uppercase">Vežbi</p><p id="statTotal" class="text-lg font-black text-white">0</p></div>
+        <div class="glass p-2 rounded-xl"><p class="text-slate-500 uppercase">Kcal</p><p id="statKcal" class="text-lg font-black text-orange-500">0</p></div>
+        <div class="glass p-2 rounded-xl"><p class="text-slate-500 uppercase">Streak</p><p id="statStreak" class="text-lg font-black text-amber-400">0</p></div>
+    </div>
+
+    <div id="daySelector" class="flex space-x-4 px-6 py-4 overflow-x-auto no-scrollbar"></div>
+    <div id="appBody" class="p-4 space-y-4"></div>
+
+    <div id="premiumPanel" class="fixed inset-0 bg-slate-950 z-[400] hidden p-8 flex flex-col items-center justify-center text-center">
+        <div class="w-20 h-20 bg-amber-400 rounded-full flex items-center justify-center mb-6 shadow-xl shadow-amber-400/20"><i class="fas fa-crown text-4xl text-black"></i></div>
+        <h2 class="text-3xl font-black mb-2 text-white uppercase italic">ProFit Ultra</h2>
+        <p class="text-slate-400 mb-8">Otključaj 500+ novih vežbi, planove ishrane i naprednu statistiku.</p>
+        <div class="text-5xl font-black mb-8 text-sky-400">30.00€</div>
+        
+        <button onclick="payNow()" class="w-full bg-sky-500 py-5 rounded-3xl font-black text-xl shadow-xl active:scale-95 mb-4">UPLATI PREKO PAYPAL-A</button>
+        
+        <div class="w-full glass p-4 rounded-2xl mb-4 text-left">
+            <p class="text-[10px] text-slate-500 uppercase mb-2">Imaš kod za aktivaciju?</p>
+            <div class="flex space-x-2">
+                <input type="text" id="activationCode" placeholder="UNESI KOD" class="bg-slate-900 border border-white/10 rounded-xl p-2 w-full outline-none text-center font-bold">
+                <button onclick="checkCode()" class="bg-amber-400 text-black px-4 rounded-xl font-bold text-[10px] uppercase">Aktiviraj</button>
+            </div>
+        </div>
+        <button onclick="hidePremiumPanel()" class="text-slate-500 font-bold uppercase text-xs">Zatvori</button>
+    </div>
+
+    <div id="profilePanel" class="fixed inset-0 bg-slate-950 z-[300] hidden p-8 flex flex-col justify-center">
+        <h2 class="text-3xl font-black mb-8 text-sky-400 italic">MOJ PROFIL</h2>
+        <div class="space-y-6">
+            <div><label class="text-xs text-slate-500 uppercase font-bold">Ime</label><input type="text" id="inputName" class="w-full bg-slate-900 border border-white/10 p-4 rounded-2xl mt-2 outline-none"></div>
+            <div><label class="text-xs text-slate-500 uppercase font-bold">Težina (kg)</label><input type="number" id="inputWeight" class="w-full bg-slate-900 border border-white/10 p-4 rounded-2xl mt-2 outline-none"></div>
+            <button onclick="saveProfile()" class="w-full bg-sky-500 py-5 rounded-3xl font-black text-xl">SAČUVAJ</button>
+            <button onclick="toggleProfile()" class="w-full text-slate-500 font-bold uppercase mt-4">Zatvori</button>
+        </div>
+    </div>
+
+    <div id="timerOverlay" class="fixed inset-0 bg-slate-950 z-[100] hidden flex flex-col items-center justify-around p-10 text-center">
+        <button onclick="stopTimer()" class="self-end text-4xl opacity-30">&times;</button>
+        <div><h2 id="activeExName" class="text-4xl font-black text-sky-400 italic mb-2 uppercase"></h2><p class="text-slate-500 font-bold uppercase tracking-widest italic">GO!</p></div>
+        <div class="timer-circle" id="timerDisplay">45</div>
+        <button id="controlBtn" onclick="toggleTimer()" class="w-full bg-sky-500 py-6 rounded-3xl font-black text-2xl shadow-xl uppercase">START</button>
+    </div>
+
+    <script>
+        // JEZICI I KONFIGURACIJA
+        const langData = {
+            sr: { days: ["Pon", "Uto", "Sre", "Čet", "Pet", "Sub", "Ned"], start: "KRENI", pause: "PAUZA", resume: "NASTAVI", payMsg: "Idete na PayPal za uplatu od 30€?" },
+            en: { days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], start: "START", pause: "PAUSE", resume: "RESUME", payMsg: "Go to PayPal to pay 30€?" }
+        };
+
+        const workouts = {
+            0: {n: "Grudi", ex: [{id:1, t:"Sklekovi", s:45, i:"💪"}, {id:2, t:"Dips", s:40, i:"🪑"}]},
+            1: {n: "Leđa", ex: [{id:3, t:"Superman", s:30, i:"🦸"}, {id:4, t:"Bird-Dog", s:40, i:"🐕"}]},
+            2: {n: "Noge", ex: [{id:5, t:"Čučnjevi", s:60, i:"🦵"}, {id:6, t:"Iskoraci", s:45, i:"🚶"}]},
+            3: {n: "Trbušnjaci", ex: [{id:7, t:"Plank", s:60, i:"🧘"}, {id:8, t:"Crunches", s:45, i:"🍫"}]},
+            4: {n: "Kardio", ex: [{id:9, t:"Burpees", s:30, i:"🔥"}, {id:10, t:"Climbers", s:40, i:"🏔️"}]},
+            5: {n: "Mix", ex: [{id:11, t:"Skokovi", s:30, i:"💥"}, {id:12, t:"Široki sklekovi", s:40, i:"👐"}]},
+            6: {n: "Odmor", ex: [{id:13, t:"Istezanje", s:120, i:"🧘"}]}
+        };
+
+        let currentLang = 'sr';
+        let currentDayIdx = 0;
+        let timeLeft, timerId = null;
+        let currentExId, currentExTime;
+        const whistle = new Audio('https://www.soundjay.com/misc/sounds/referee-whistle-01.mp3');
+
+        let user = JSON.parse(localStorage.getItem('profit_user')) || { name: "Sportista", weight: 75, isPremium: false };
+        let progress = JSON.parse(localStorage.getItem('profit_progress')) || { total: 0, kcal: 0, completedIds: [] };
+
+        function updateUI() {
+            document.getElementById('welcomeUser').innerText = user.name + (user.isPremium ? " ⭐" : "");
+            document.getElementById('statTotal').innerText = progress.total;
+            document.getElementById('statKcal').innerText = Math.floor(progress.kcal);
+            document.getElementById('statStreak').innerText = Math.floor(progress.total / 3);
+            if(user.isPremium) {
+                document.getElementById('premBadge').innerText = "ULTRA";
+                document.getElementById('premBadge').classList.remove('animate-pulse');
+            }
+            localStorage.setItem('profit_user', JSON.stringify(user));
+            localStorage.setItem('profit_progress', JSON.stringify(progress));
+        }
+
+        function payNow() {
+            // TVOJ PAYPAL LINK
+            const paypalLink = "https://paypal.me/DjordjePopovic119/30";
+            if(confirm(langData[currentLang].payMsg)) {
+                window.location.href = paypalLink;
+            }
+        }
+
+        function checkCode() {
+            const code = document.getElementById('activationCode').value.toUpperCase();
+            if(code === "PRO2026") { 
+                user.isPremium = true;
+                updateUI();
+                alert("Uspešno! Premium otključan.");
+                hidePremiumPanel();
+            } else { alert("Pogrešan kod."); }
+        }
+
+        function changeLanguage(lang) {
+            currentLang = lang;
+            renderDays(); loadDay(currentDayIdx); updateUI();
+        }
+
+        function renderDays() {
+            const days = langData[currentLang]?.days || langData['en'].days;
+            let html = '';
+            days.forEach((d, i) => {
+                html += `<button onclick="loadDay(${i})" id="btn${i}" class="day-btn px-6 py-2 rounded-2xl bg-slate-800 text-[10px] whitespace-nowrap uppercase">${d}</button>`;
+            });
+            document.getElementById('daySelector').innerHTML = html;
+        }
+
+        function loadDay(idx) {
+            currentDayIdx = idx;
+            document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active-day'));
+            document.getElementById('btn' + idx).classList.add('active-day');
+            const data = workouts[idx];
+            let html = `<div class="p-2 text-center uppercase font-black text-sky-400 italic">${data.n}</div>`;
+            data.ex.forEach(ex => {
+                const isDone = progress.completedIds.includes(ex.id);
+                html += `
+                <div class="glass p-4 rounded-3xl flex items-center justify-between ${isDone ? 'completed-card' : ''}">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-12 bg-slate-900 rounded-xl flex items-center justify-center text-2xl">${isDone ? '✅' : ex.i}</div>
+                        <div><h3 class="font-bold text-sm">${ex.t}</h3><p class="text-[10px] text-slate-500">${ex.s}s</p></div>
+                    </div>
+                    <button onclick="startEx('${ex.t}', ${ex.s}, ${ex.id})" class="bg-sky-500 w-10 h-10 rounded-full flex items-center justify-center shadow-lg"><i class="fas fa-play text-white text-[10px]"></i></button>
+                </div>`;
+            });
+            document.getElementById('appBody').innerHTML = html;
+        }
+
+        function startEx(n, t, id) {
+            currentExId = id; currentExTime = t;
+            document.getElementById('activeExName').innerText = n;
+            timeLeft = t;
+            document.getElementById('timerDisplay').innerText = timeLeft;
+            document.getElementById('timerOverlay').classList.remove('hidden');
+        }
+
+        function toggleTimer() {
+            const b = document.getElementById('controlBtn');
+            if(timerId) { clearInterval(timerId); timerId = null; b.innerText = "NASTAVI"; }
+            else {
+                whistle.play().then(() => { whistle.pause(); whistle.currentTime = 0; });
+                b.innerText = "PAUZA";
+                timerId = setInterval(() => {
+                    timeLeft--;
+                    document.getElementById('timerDisplay').innerText = timeLeft;
+                    if(timeLeft <= 0) { clearInterval(timerId); timerId = null; finish(); }
+                }, 1000);
+            }
+        }
+
+        function finish() {
+            whistle.play();
+            if (navigator.vibrate) navigator.vibrate(300);
+            const burned = (8.0 * 3.5 * user.weight / 200) * (currentExTime / 60);
+            progress.total += 1; progress.kcal += burned;
+            if(!progress.completedIds.includes(currentExId)) progress.completedIds.push(currentExId);
+            updateUI(); stopTimer(); loadDay(currentDayIdx);
+        }
+
+        function toggleProfile() { 
+            document.getElementById('inputName').value = user.name;
+            document.getElementById('inputWeight').value = user.weight;
+            document.getElementById('profilePanel').classList.toggle('hidden'); 
+        }
+        function saveProfile() { 
+            user.name = document.getElementById('inputName').value || "Sportista";
+            user.weight = parseInt(document.getElementById('inputWeight').value) || 75;
+            updateUI(); toggleProfile(); 
+        }
+        function showPremiumPanel() { document.getElementById('premiumPanel').classList.remove('hidden'); }
+        function hidePremiumPanel() { document.getElementById('premiumPanel').classList.add('hidden'); }
+        function stopTimer() { clearInterval(timerId); timerId = null; document.getElementById('timerOverlay').classList.add('hidden'); }
+
+        document.addEventListener('touchstart', () => { whistle.play().then(() => { whistle.pause(); whistle.currentTime = 0; }); }, { once: true });
+        
+        renderDays(); updateUI(); loadDay(0);
+    </script>
+</body>
+</html>
